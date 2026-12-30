@@ -146,7 +146,7 @@ function draw(){
  const R=D.filter(d=>(!$('met').value||d.m===$('met').value)&&(!$('sis').value||d.s.includes($('sis').value))&&(!$('dif').value||d.k==$('dif').value)&&(!q||(d.n+' '+d.lo.map(a=>a[0]).join(' ')+' '+d.v).toLowerCase().includes(q)));
  R.sort((a,b)=>{const x=a[key],y=b[key];if(x==null)return y==null?0:1;if(y==null)return -1;return dir*(typeof x==='string'?x.localeCompare(y):x-y)});
  $('hd').innerHTML=C.map((c,i)=>`<th scope="col"${i===col?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-i="${i}">${c[0]}</button></th>`).join('');
- $('n').textContent=R.length?`${R.length} de ${D.length} minérios`:(o=>o.length?`Os filtros estão escondendo: ${o.map(d=>`${d.n} (${d.m})`).join(', ')}. Mude "Como minerar", sistema ou dificuldade para ver.`:'Nenhum minério encontrado. Confira a busca ou mude os filtros.')(q?D.filter(d=>(d.n+' '+d.lo.map(a=>a[0]).join(' ')+' '+d.v).toLowerCase().includes(q)):[]);
+ $('n').textContent=R.length?`${R.length} de ${D.length} minérios`:(o=>o.length?`Os filtros estão escondendo: ${o.map(d=>`${d.n} (${d.m})`).join(', ')}. Mude "Como minerar", sistema ou dificuldade para ver.`:q&&self.temCraft?.(q)?'Isso não é minério, é item de craft. Procure na aba "Craft e blueprints".':'Nenhum minério encontrado. Confira a busca ou mude os filtros.')(q?D.filter(d=>(d.n+' '+d.lo.map(a=>a[0]).join(' ')+' '+d.v).toLowerCase().includes(q)):[]);
  $('tb').innerHTML=R.map(d=>[`<b>${d.n}</b><small>${d.m}${d.t?', '+d.t:''}</small>${d.u?`<button class="lk" data-u="${d.n}">Ver ${d.u} ${d.u>1?'receitas':'receita'}</button>`:''}${d.me.length?`<details><summary>o que melhora</summary>${d.me.map(([g,v])=>`<small>${g}: ${v.join(', ').toLowerCase()}</small>`).join('')}</details>`:''}`,
   d.p?`<b>${f(d.p)}</b><small>${d.v?`até ${f(d.vp)} em ${d.v}`:''}</small>`:'sem preço',d.p&&s?f(d.p*s):'–',sinal(d),
   `<span class="d${d.k}">${N[d.k]}</span><small>inst. ${d.i}, res. ${String(d.r).replace('.',',').replace('-','−')}</small>`,
@@ -166,11 +166,13 @@ function ir(h){location.hash=h;ver(h);scrollTo(0,0)}
 function ver(h){const c=(typeof h==='string'?h:location.hash.slice(1))==='craft';$('v-craft').hidden=!c;$('v-minerios').hidden=c;for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',(a.hash==='#craft')===c)}
 $('ba').onclick=()=>{const a=$('ajuda');a.hidden=!a.hidden;$('ba').setAttribute('aria-expanded',!a.hidden)};
 addEventListener('hashchange',ver);ver();
+const lim_=t=>t.normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]/g,''),acha=(t,q)=>{t=lim_(t);return lim_(q).split(' ').every(p=>t.includes(p))};
 function lista(){
- const q=$('cq').value.trim().toLowerCase(),g=$('cg').value,i=$('ci').value,s=$('cs').value,f=$('cf').value;
- const ok=(r,todas)=>(!q||(r.n+' '+r.f).toLowerCase().includes(q))&&(!g||r.g===g)&&(!$('cz').value||'S'+r.z===$('cz').value)&&(!$('cc').value||r.c===$('cc').value)&&(!$('ck').value||r.d===$('ck').value)&&(!i&&!$('cm').value||r.r.some(x=>(!i||x[1].some(o=>o[0]===i))&&(!$('cm').value||x[2].some(z=>z[0]===$('cm').value))))&&(!s||r.m.some(m=>M[m[0]].s.includes(s)))&&(todas||!f||r.m.length||r.st==='padrao');
+ const q=$('cq').value.trim(),g=$('cg').value,i=$('ci').value,s=$('cs').value,f=$('cf').value;
+ const ok=(r,todas)=>(!q||acha(r.n+' '+r.f,q))&&(!g||r.g===g)&&(!$('cz').value||'S'+r.z===$('cz').value)&&(!$('cc').value||r.c===$('cc').value)&&(!$('ck').value||r.d===$('ck').value)&&(!i&&!$('cm').value||r.r.some(x=>(!i||x[1].some(o=>o[0]===i))&&(!$('cm').value||x[2].some(z=>z[0]===$('cm').value))))&&(!s||r.m.some(m=>M[m[0]].s.includes(s)))&&(todas||!f||r.m.length||r.st==='padrao');
  vis=R.filter(r=>ok(r)).sort((a,b)=>tem(b)-tem(a));const fora=f?R.filter(r=>ok(r,1)).length-vis.length:0;
  $('cn').textContent=`${f_(vis.length)} ${vis.length===1?'item':'itens'}${fora?`. Outros ${f_(fora)} não têm contrato que entregue a blueprint; mude "Blueprint" para "Todas" para ver`:''}.`;
+ if(q&&!vis.length&&!fora){const o=R.filter(r=>acha(r.n+' '+r.f,q)).length;if(o)$('cn').textContent=`Os filtros estão escondendo ${f_(o)} ${o===1?'item':'itens'} com esse nome. Limpe os outros filtros para ver.`}
  if(!vis.includes(sel)){sel=vis.length===1?vis[0]:null;qt=ql=''}
  $('cl').innerHTML=vis.slice(0,lim).map((r,k)=>`<button data-k="${k}" aria-pressed="${r===sel}">${esc(r.n)}<small>${tipo(r)}${tem(r)?'':'. Sem contrato na 5.0'}</small></button>`).join('')+(vis.length>lim?`<button class="mais" data-m="1">Mostrar mais ${Math.min(80,vis.length-lim)}</button>`:'');
  item()}
@@ -206,11 +208,9 @@ $('cd').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){
 $('cl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('cl').scrollTop;if(b.dataset.m)lim+=80;else{sel=vis[b.dataset.k];qt=ql=''}lista();$('cl').scrollTop=y;if(!b.dataset.m&&innerWidth<=680)$('cd').scrollIntoView({block:'start'})};
 for(const i of['cq','cg','ci','cs','cf','cz','cc','ck','cm'])$(i).addEventListener('input',()=>{lim=80;lista()});
 const J=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
-self.pronto=Promise.all(['craft.json','missoes.json','ingredientes.json'].map(J)).then(([a,b,c])=>{R=a;M=b;for(const x of c)I[x.n]=x;
+self.pronto=Promise.all(['craft.json','missoes.json','ingredientes.json'].map(J)).then(([a,b,c])=>{R=a;M=b;for(const x of c)I[x.n]=x;self.temCraft=q=>R.some(r=>acha(r.n,q));
  const op=(id,v)=>$(id).insertAdjacentHTML('beforeend',v.map(x=>`<option>${esc(x)}</option>`).join(''));
  op('cg',[...new Set(R.map(r=>r.g))].sort((x,y)=>x.localeCompare(y)));op('cm',[...new Set(R.flatMap(r=>r.r.flatMap(x=>x[2].map(z=>z[0]))))].sort((x,y)=>x.localeCompare(y)));op('ci',Object.keys(I).filter(n=>R.some(r=>r.r.some(x=>x[1].some(o=>o[0]===n)))).sort((x,y)=>x.localeCompare(y)));
  lista()}).catch(()=>{$('cn').textContent='As receitas não carregaram. Recarregue a página para tentar de novo.'});
-addEventListener('claude:export',e=>e.detail.setRows('#cl',R.map(r=>({Item:r.n,Categoria:r.g,Tamanho:r.z!=null?'S'+r.z:'',Classe:r.c,Grade:r.d,Receita:r.r.map(x=>x[1].map(o=>o[0]+' '+o[1]+(o[2]?' SCU':' un.')).join(' ou ')).join('; '),Contratos:r.m.map(m=>M[m[0]].t+' ('+m[1]+'%)').join('; ')||ST[r.st]}))));
 }</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),I=['rs','q','met','sis','dif','scu','cq','cg','ci','cs','cf','cz','cc','ck','cm'];h?.snapshot?.(()=>I.map(i=>$(i).value));h?.ready?.(async d=>{await self.pronto;if(Array.isArray(d))I.forEach((i,k)=>{$(i).value=d[k]??$(i).value;$(i).dispatchEvent(new Event('input'))})})</script>
 </body></html>
